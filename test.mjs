@@ -66,7 +66,7 @@ for (const u of UNITS) for (const L of u.lessons) {
     const g = new Chess(fen), ms = line.split(' '); assert(ms.length % 2 && r >= 250 && r <= 2000 && g.get(last.slice(2, 4)));
     for (const m of ms) g.move(m);
     assert.equal(g.isCheckmate(), theme.startsWith('mate'), fen);
-    if (i % every === 0 && !process.argv[2]) {
+    if (i % every === 0 && (!process.argv[2] || process.argv[2] === 'puzzles')) {
       const { lines: [a, b] } = await eng.analyse(fen, { depth: 18, ms: 1e5, multipv: 2 });
       if (a.pv[0] !== ms[0] || (b && a.mate == null && winPct(a) - winPct(b) < 8)) { off++; console.log('? puzzle', fen, ms[0], score(a), a.pv[0], b && score(b)); }
     }

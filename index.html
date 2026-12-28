@@ -2,9 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
 <meta name="description" content="A daily chess trainer from 200 to 1500, with Stockfish 19 running in your browser.">
+<meta name="theme-color" content="#1f1e1c">
 <title>Chess Accel</title>
 <link rel="icon" href="icon.svg">
 <link rel="stylesheet" href="vendor/chessground/chessground.base.css">
@@ -14,18 +15,25 @@
 </head>
 <body>
 <header id="top">
-  <a id="brand" href="#today">Chess Accel</a>
+  <a id="brand" href="#today"><img src="icon.svg" alt="" width="30" height="30"><span>Chess Accel</span></a>
   <nav aria-label="Main">
-    <a href="#today">Today</a><a href="#lessons">Lessons</a><a href="#puzzles">Puzzles</a><a href="#play">Play</a><a href="#progress">Progress</a>
+    <a href="#today"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 2.8v4M16 2.8v4M9 15.2l2.2 2.1 4-4"/></svg><span>Today</span></a>
+    <a href="#play"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="6.5" r="3.6"/><path d="M8.5 10.2h7M10.2 10.4c0 4-1.4 6-3.2 7.6h10c-1.800-1.600-3.200-3.600-3.200-7.600M5.500 21h13v-3h-13z"/></svg><span>Play</span></a>
+    <a href="#puzzles"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.500 4.500a2.300 2.300 0 0 1 4.600 0V6H18a1.500 1.500 0 0 1 1.500 1.500V11H18a2.300 2.300 0 0 0 0 4.600h1.500V19a1.500 1.500 0 0 1-1.500 1.500H6A1.500 1.500 0 0 1 4.500 19V7.500A1.500 1.500 0 0 1 6 6h3.500z"/></svg><span>Puzzles</span></a>
+    <a href="#lessons"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.500C10 4.800 7 4.300 3.500 4.500v14c3.500-.2 6.500.3 8.500 2 2-1.700 5-2.200 8.500-2v-14C17 4.300 14 4.800 12 6.500zM12 6.500v14"/></svg><span>Lessons</span></a>
+    <a href="#progress"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.500 20.500h17M4.500 15.500l5-5.500 4 3.500 6-8M15.500 5h4.500v4.500"/></svg><span>Progress</span></a>
   </nav>
+  <button type="button" id="sound"></button>
 </header>
 <div id="page" role="main" hidden></div>
 <div id="view" role="main" hidden>
   <div id="boardCol">
+    <div class="player" id="barTop" hidden></div>
     <div id="boardRow">
-      <div id="evalBar" hidden aria-hidden="true"><i></i></div>
+      <div id="evalBar" hidden aria-hidden="true"><i></i><b></b></div>
       <div id="boardBox"><div id="board"></div></div>
     </div>
+    <div class="player" id="barBottom" hidden></div>
     <form id="typed" autocomplete="off">
       <label for="moveIn">Type a move</label>
       <input id="moveIn" placeholder="e4 or Nf3" spellcheck="false">
@@ -34,15 +42,18 @@
     </form>
   </div>
   <aside>
-    <h1 id="title"></h1>
-    <div id="steps" aria-hidden="true"></div>
-    <p id="text"></p>
-    <div id="fb" role="status" aria-live="polite"></div>
-    <div id="extra"></div>
+    <div id="panel">
+      <h1 id="title"></h1>
+      <div id="steps" aria-hidden="true"></div>
+      <p id="text"></p>
+      <div id="fb" role="status" aria-live="polite"></div>
+      <div id="extra"></div>
+    </div>
     <div id="buttons"></div>
   </aside>
 </div>
 <dialog id="promo" aria-label="Choose a piece"><p>Promote to</p><div class="cg-wrap"></div></dialog>
+<dialog id="over" aria-labelledby="overTitle"></dialog>
 <noscript>This trainer needs JavaScript.</noscript>
 </body>
 </html>

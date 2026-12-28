@@ -34,11 +34,12 @@ export class Engine {
 
 // Ratings are estimates: noise was matched to typical centipawn loss at each rating, so read them as "about".
 export const LEVELS = [
-  { elo: 250, noise: 2500 }, { elo: 400, noise: 1500 }, { elo: 550, noise: 1000 }, { elo: 700, noise: 700 },
-  { elo: 850, noise: 500 }, { elo: 1000, noise: 350 }, { elo: 1150, noise: 250 }, { elo: 1300, noise: 170 },
-  { elo: 1500, noise: 100 }, { elo: 1700, noise: 50 }, { elo: 2000, uci: 1700 }, { elo: 3000 },
+  { name: 'Pip', piece: 'pawn', elo: 250, noise: 2500 }, { name: 'Wren', piece: 'pawn', elo: 400, noise: 1500 }, { name: 'Otto', piece: 'pawn', elo: 550, noise: 1000 },
+  { name: 'Nell', piece: 'knight', elo: 700, noise: 700 }, { name: 'Hugo', piece: 'knight', elo: 850, noise: 500 }, { name: 'Mira', piece: 'knight', elo: 1000, noise: 350 },
+  { name: 'Felix', piece: 'bishop', elo: 1150, noise: 250 }, { name: 'Ida', piece: 'bishop', elo: 1300, noise: 170 }, { name: 'Rune', piece: 'rook', elo: 1500, noise: 100 },
+  { name: 'Vera', piece: 'rook', elo: 1700, noise: 50 }, { name: 'Anders', piece: 'queen', elo: 2000, uci: 1700 }, { name: 'Stockfish', piece: 'king', elo: 3000 },
 ];
-export const levelName = i => i === LEVELS.length ? 'Full strength' : `About ${LEVELS[i - 1].elo}`;
+export const levelName = i => i === LEVELS.length ? 'Stockfish, full strength' : `${LEVELS[i - 1].name}, about ${LEVELS[i - 1].elo}`;
 // Stockfish's own limiter bottoms out at 1320, so easier levels pick loosely among its candidate moves.
 export async function pickMove(engine, fen, level, rnd = Math.random) {
   const L = LEVELS[level - 1];
@@ -51,3 +52,5 @@ export async function pickMove(engine, fen, level, rnd = Math.random) {
 export const score = l => l.mate == null ? l.cp : l.mate > 0 ? 10000 - l.mate : -10000 - l.mate;
 // Win chance in percent, using Lichess's published curve.
 export const winPct = l => l.mate != null ? (l.mate > 0 ? 100 : 0) : 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * l.cp)) - 1);
+// Lichess's published accuracy curve, averaged over your moves. loss is win chance given up, in percent.
+export const accuracy = losses => losses.length ? Math.round(losses.reduce((n, l) => n + Math.max(0, Math.min(100, 103.1668 * Math.exp(-0.04354 * l) - 3.1669)), 0) / losses.length) : null;

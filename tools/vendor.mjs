@@ -11,10 +11,9 @@ const nm = 'node_modules/', cg = '@lichess-org/chessground/', files = {
   [cg + 'assets/chessground.base.css']: 'chessground/chessground.base.css',
   [cg + 'assets/chessground.cburnett.css']: 'chessground/chessground.cburnett.css',
   [cg + 'LICENSE']: 'chessground/LICENSE',
-  '@fontsource/zilla-slab/files/zilla-slab-latin-600-normal.woff2': 'fonts/zilla-600.woff2',
-  '@fontsource/zilla-slab/LICENSE': 'fonts/zilla.LICENSE',
-  '@fontsource/atkinson-hyperlegible/files/atkinson-hyperlegible-latin-400-normal.woff2': 'fonts/atkinson-400.woff2',
-  '@fontsource/atkinson-hyperlegible/files/atkinson-hyperlegible-latin-700-normal.woff2': 'fonts/atkinson-700.woff2',
-  '@fontsource/atkinson-hyperlegible/LICENSE': 'fonts/atkinson.LICENSE',
+  '@fontsource/figtree/files/figtree-latin-400-normal.woff2': 'fonts/figtree-400.woff2',
+  '@fontsource/figtree/files/figtree-latin-600-normal.woff2': 'fonts/figtree-600.woff2',
+  '@fontsource/figtree/files/figtree-latin-800-normal.woff2': 'fonts/figtree-800.woff2',
+  '@fontsource/figtree/LICENSE': 'fonts/LICENSE',
 };
 for (const [from, to] of Object.entries(files)) cpSync(nm + from, 'vendor/' + to);
