@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
+<meta name="description" content="A daily chess trainer from 200 to 1500, with Stockfish 19 running in your browser.">
+<title>Chess Accel</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="vendor/chessground/chessground.base.css">
+<link rel="stylesheet" href="vendor/chessground/chessground.cburnett.css">
+<link rel="stylesheet" href="src/style.css">
+<script type="module" src="src/app.js"></script>
+</head>
+<body>
+<header id="top">
+  <a id="brand" href="#today">Chess Accel</a>
+  <nav aria-label="Main">
+    <a href="#today">Today</a><a href="#lessons">Lessons</a><a href="#puzzles">Puzzles</a><a href="#play">Play</a><a href="#progress">Progress</a>
+  </nav>
+</header>
+<div id="page" role="main" hidden></div>
+<div id="view" role="main" hidden>
+  <div id="boardCol">
+    <div id="boardRow">
+      <div id="evalBar" hidden aria-hidden="true"><i></i></div>
+      <div id="boardBox"><div id="board"></div></div>
+    </div>
+    <form id="typed" autocomplete="off">
+      <label for="moveIn">Type a move</label>
+      <input id="moveIn" placeholder="e4 or Nf3" spellcheck="false">
+      <button>Play move</button>
+      <output id="typedMsg"></output>
+    </form>
+  </div>
+  <aside>
+    <h1 id="title"></h1>
+    <div id="steps" aria-hidden="true"></div>
+    <p id="text"></p>
+    <div id="fb" role="status" aria-live="polite"></div>
+    <div id="extra"></div>
+    <div id="buttons"></div>
+  </aside>
+</div>
+<dialog id="promo" aria-label="Choose a piece"><p>Promote to</p><div class="cg-wrap"></div></dialog>
+<noscript>This trainer needs JavaScript.</noscript>
+</body>
+</html>
