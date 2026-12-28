@@ -42,3 +42,26 @@ export const FOCUS = [
   [1300, 'Turn good positions into wins', 'Trade when ahead, learn the basic endgames, and always give your worst piece a job.'],
   [9999, 'Calculate longer lines', 'Spend real time on hard puzzles, and go over every loss before you play again.'],
 ];
+
+// Joins progress from two devices that both moved on since they last agreed.
+// shortcut: the same day on both devices keeps the higher count, not the sum; store each action if that ever matters.
+export function merge(a, b) {
+  const both = k => [a[k], b[k]].filter(v => v != null), out = {};
+  for (const k of ['done', 'seen']) if (both(k).length) out[k] = [...new Set(both(k).flat())];
+  if (both('start').length) out.start = Math.min(...both('start'));
+  const played = x => (x.rating?.puzzles || 0) + (x.rating?.games || 0), lead = played(b) > played(a) ? b : a, other = lead === a ? b : a;
+  if (both('rating').length) out.rating = lead.rating || other.rating;
+  if (both('hist').length) {
+    out.hist = {};
+    for (const h of both('hist')) for (const [d, day] of Object.entries(h)) {
+      const o = out.hist[d] ||= {};
+      for (const [k, v] of Object.entries(day)) o[k] = v === true || o[k] === true || Math.max(o[k] || 0, v);
+    }
+    for (const [d, day] of Object.entries(lead.hist || {})) for (const k of ['pr', 'gr']) if (day[k]) out.hist[d][k] = day[k]; // ratings go down too
+  }
+  if (both('themes').length) { out.themes = {}; for (const t of both('themes')) for (const [k, v] of Object.entries(t)) if (v[1] > (out.themes[k]?.[1] ?? -1)) out.themes[k] = v; }
+  if (both('deck').length) { const m = new Map(); for (const c of both('deck').flat()) if (!m.has(c.id) || c.due > m.get(c.id).due) m.set(c.id, c); out.deck = [...m.values()]; }
+  if (both('online').length) out.online = [...new Map(both('online').flat())].sort((x, y) => x[0] - y[0]);
+  if (both('game').length) out.game = a.game?.moves?.length >= (b.game?.moves?.length || 0) ? a.game : b.game;
+  return out;
+}

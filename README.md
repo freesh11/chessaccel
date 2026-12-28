@@ -8,7 +8,7 @@ A chess trainer that runs entirely in your browser, with Stockfish 19 lite as op
 - **Play**: twelve levels, from about 250 to full strength, either coached or rated. Afterwards you get an accuracy score and can go over every move. You can also paste in a game from Chess.com or Lichess.
 - **Progress**: puzzle, playing and online ratings against the target.
 
-Progress is stored only in your browser. Use Progress > Backup to move it. The app's own ratings are estimates.
+Progress is stored in your browser, and in a private Supabase account when `src/account-config.js` is filled in. Progress > Backup saves it as a file. The app's own ratings are estimates.
 
 ## Working on it
 
@@ -21,6 +21,10 @@ There is no build step: GitHub Pages serves this folder as it is.
 
 - `src/lessons.js` and `src/lessons2.js` hold the lessons as plain data. `node test.mjs fork` checks only the lessons whose id matches "fork", and `node test.mjs puzzles` only the puzzles.
 - `data/puzzles.json` is made by `tools/mine-puzzles.mjs`, which plays engine games and looks for slips, and `tools/build-puzzles.mjs`, which names and rates them.
+
+## The account
+
+Create a Supabase project, run `tools/account.sql` in it, add one user under Authentication > Users, and turn off "Allow new users to sign up". Then put the project URL and the **publishable** key in `src/account-config.js`. Never put a secret key there: this repository is public.
 
 ## Licence
 

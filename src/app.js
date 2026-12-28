@@ -4,6 +4,8 @@ import { UNITS, LESSONS } from './lessons.js';
 import { Engine, LEVELS, levelName, pickMove, winPct, accuracy } from './engine.js';
 import { explain, verdict, NAME } from './coach.js';
 import * as P from './plan.js';
+import { Account } from './account.js';
+import { ACCOUNT } from './account-config.js';
 import { sound } from './sound.js';
 
 const $ = id => document.getElementById(id);
@@ -15,9 +17,15 @@ const LONG = { w: 'white', b: 'black' };
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem('chessaccel:' + k)) ?? d; } catch { return d; } },
-  set(k, v) { try { localStorage.setItem('chessaccel:' + k, JSON.stringify(v)); } catch (e) { console.error(e); feedback('bad', 'Your progress is not being saved', 'This browser is blocking storage. Leave private browsing, or allow storage for this site.'); } },
+  set(k, v) { try { localStorage.setItem('chessaccel:' + k, JSON.stringify(v)); if (KEYS.includes(k)) account?.changed(); } catch (e) { console.error(e); feedback('bad', 'Your progress is not being saved', 'This browser is blocking storage. Leave private browsing, or allow storage for this site.'); } },
 };
 const KEYS = ['done', 'start', 'rating', 'hist', 'deck', 'seen', 'themes', 'online', 'game'];
+const saved = () => Object.fromEntries(KEYS.map(k => [k, store.get(k, null)]).filter(([, v]) => v != null));
+const account = ACCOUNT.url ? new Account(ACCOUNT, { storage: localStorage, onChange: showAccount, local: {
+  get: saved,
+  put(data) { for (const k of KEYS) data[k] == null ? localStorage.removeItem('chessaccel:' + k) : localStorage.setItem('chessaccel:' + k, JSON.stringify(data[k])); },
+} }) : null;
+const sync = async () => { if (await account?.sync()) location.reload(); };
 
 const engine = new Engine(new Worker('vendor/stockfish/stockfish-19-lite-single.js'));
 engine.ready.catch(engineDown);
@@ -192,6 +200,7 @@ function todayPage() {
       el('h1', { textContent: n ? `Day ${n} of ${P.DAYS}` : 'From 200 to 1500' }),
       el('p', { textContent: !first ? 'Everything is done for today. Come back tomorrow, or play a slow game online.' : n ? (run ? `${run} ${run === 1 ? 'day' : 'days'} in a row finished.` : 'Finish all of today\u2019s work to start a streak.') : 'About an hour a day for 60 days. Day 1 starts when you finish your first task.' }),
       el('ol', { className: 'week', ariaLabel: 'Last seven days' }, ...week.map(d => el('li', { className: hist[d]?.all ? 'yes' : '', ariaLabel: `${P.dayLabel(d)}, ${hist[d]?.all ? 'finished' : 'not finished'}` }, new Date(d * 864e5).toLocaleDateString(undefined, { timeZone: 'UTC', weekday: 'narrow' })))))),
+    account && !account.session && el('section', { className: 'card row' }, el('p', { textContent: 'Sign in to save your progress to your account.' }), el('button', { type: 'button', textContent: 'Sign in', onclick: () => go('progress') })),
     el('ol', { id: 'plan' }, ...list.map(t => {
       const ok = t.have >= t.need, word = ok ? 'More' : t.have ? 'Continue' : 'Start';
       return el('li', { className: ok ? 'ok' : '' }, avatar(ICON[t.id], 'white'),
@@ -622,6 +631,21 @@ function addOnline(elo, date) {
   store.set('online', [...store.get('online', []).filter(([d]) => d !== day), [day, elo]].sort((a, b) => a[0] - b[0]));
 }
 
+/* ---------- account ---------- */
+const ACCOUNT_SAYS = { saving: 'Saving your progress.', saved: 'Your progress is saved to your account.', offline: 'Your account can\u2019t be reached right now. Your progress is safe in this browser and will be saved when it can.', expired: 'You have been signed out. Sign in again to keep saving.' };
+function showAccount() { const n = $('accountNote'); if (n) n.textContent = ACCOUNT_SAYS[account.status] || ''; if (!!$('signIn') === !!account.session && $('accountCard')) $('accountCard').replaceWith(accountCard()); }
+function accountCard() {
+  const note = el('p', { id: 'accountNote', role: 'status', textContent: ACCOUNT_SAYS[account.status] || '' }), card = (...kids) => el('section', { className: 'card', id: 'accountCard' }, el('h2', { textContent: 'Account' }), ...kids);
+  if (account.session) return card(el('p', { className: 'fine', textContent: `Signed in as ${account.session.email}` }), note, el('div', { className: 'row' }, el('button', { type: 'button', textContent: 'Save now', onclick: sync }), el('button', { type: 'button', textContent: 'Sign out', onclick: () => account.signOut() })));
+  const email = el('input', { type: 'email', required: true, autocomplete: 'username' }), pass = el('input', { type: 'password', required: true, autocomplete: 'current-password' }), go = el('button', { className: 'primary', textContent: 'Sign in' });
+  return card(el('p', { textContent: 'Sign in to keep your progress in your account and pick it up on any device. What you have done in this browser comes with you.' }), note,
+    el('form', { id: 'signIn', onsubmit: async e => {
+      e.preventDefault(); go.disabled = true; note.textContent = 'Signing in.';
+      try { if (await account.signIn(email.value.trim(), pass.value)) location.reload(); }
+      catch (x) { console.error(x); note.textContent = x.refused ? 'That email and password don\u2019t match.' : 'Your account can\u2019t be reached right now. Try again in a moment.'; go.disabled = false; }
+    } }, el('label', {}, 'Email', email), el('label', {}, 'Password', pass), go));
+}
+
 /* ---------- progress ---------- */
 function progressPage() {
   const online = store.get('online', []), days = Object.keys(hist).map(Number).sort((a, b) => a - b), sum = k => days.reduce((n, d) => n + (hist[d][k] || 0), 0);
@@ -641,7 +665,8 @@ function progressPage() {
     el('section', { className: 'card' }, el('h2', { textContent: 'Your ratings against the 60-day target' }), chart(series)),
     el('section', { className: 'card' }, el('p', { textContent: 'Your online rating is the one that counts. The other two are estimates from this app, useful for seeing which way you are heading.' }), add),
     weak.length > 0 && el('section', { className: 'card' }, el('h2', { textContent: 'Puzzles solved first time, weakest first' }), el('ul', { id: 'weak' }, ...weak.map(([k, r, n]) => el('li', {}, el('span', { textContent: THEMES[k] }), el('span', { textContent: `${Math.round(r * 100)}% of ${n}` }), el('button', { type: 'button', textContent: 'Practise', ariaLabel: 'Practise ' + THEMES[k], onclick: () => { theme = k; go('puzzles'); } }))))),
-    el('section', { className: 'card' }, el('h2', { textContent: 'Backup' }), el('p', { textContent: 'Your progress lives only in this browser. Save a copy now and then, or to move to another device.' }),
+    account && accountCard(),
+    el('section', { className: 'card' }, el('h2', { textContent: 'Backup' }), el('p', { textContent: account ? 'You can also keep your own copy as a file.' : 'Your progress lives only in this browser. Save a copy now and then, or to move to another device.' }),
       el('div', { className: 'row' }, el('button', { type: 'button', textContent: 'Save a copy', onclick: backup }), el('button', { type: 'button', textContent: 'Load a copy', onclick: () => file.click() }), file), note),
     el('p', { className: 'fine' }, 'Chess Accel is free software under the GPL. ', el('a', { href: 'https://github.com/freesh11/chessaccel', textContent: 'Source code' }), '. It runs ', el('a', { href: 'https://github.com/nmrugg/stockfish.js/tree/v19.0.2', textContent: 'Stockfish.js 19.0.2' }), ', and uses Chessground and chess.js.'),
   );
@@ -680,7 +705,7 @@ function chart(series) {
   return el('div', { id: 'chart' }, legend, s, tip, ...(table ? [table] : []));
 }
 function backup() {
-  const url = URL.createObjectURL(new Blob([JSON.stringify({ chessaccel: 1, ...Object.fromEntries(KEYS.map(k => [k, store.get(k, null)])) })], { type: 'application/json' }));
+  const url = URL.createObjectURL(new Blob([JSON.stringify({ chessaccel: 1, ...saved() })], { type: 'application/json' }));
   el('a', { href: url, download: `chessaccel-${new Date().toISOString().slice(0, 10)}.json` }).click();
   setTimeout(() => URL.revokeObjectURL(url), 1e4);
 }
@@ -694,3 +719,6 @@ async function restore(file) {
 }
 
 route();
+sync();
+addEventListener('online', sync);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });

@@ -104,6 +104,11 @@ progress::-moz-progress-bar { background: var(--lime); border-radius: 4px; }
 #chart th, #chart td { text-align: right; padding: 4px 14px 4px 0; border-bottom: 1px solid var(--line); }
 #chart th:first-child, #chart td:first-child { text-align: left; }
 
+#accountCard { display: grid; gap: 12px; }
+#accountCard h2 { margin: 0; }
+#signIn { display: grid; gap: 12px; max-width: 340px; }
+#signIn label { display: grid; gap: 4px; }
+
 /* board */
 #view { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 20px; height: 100dvh; min-height: 560px; padding: 16px 20px; }
 #boardCol { --size: min(100%, calc(100dvh - 190px)); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-width: 0; }

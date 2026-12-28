@@ -5,6 +5,7 @@ import { Chess } from './vendor/chess.js';
 import { UNITS } from './src/lessons.js';
 import { score, winPct, pickMove } from './src/engine.js';
 import * as P from './src/plan.js';
+import { Account } from './src/account.js';
 import { explain } from './src/coach.js';
 import { nodeEngine } from './tools/node-engine.mjs';
 const eng = await nodeEngine();
@@ -57,6 +58,47 @@ for (const u of UNITS) for (const L of u.lessons) {
   assert.deepEqual(P.schedule(deck, deck[0], true, 50), []); // learned
   assert.equal(P.streak({ 5: { all: true }, 6: { all: true } }, 7), 2); assert.equal(P.streak({ 5: { all: true } }, 7), 0);
   const t = P.tasks({ log: { l: 2, p: 20, g: 1 }, lessonsLeft: 0, dueCount: 0 }); assert(P.allDone(t) && t.length === 3);
+}
+// Account: two devices, a clash, going offline and an expired login, against a small stand-in for Supabase.
+{
+  const db = { row: null, down: false, access: 'a1', refresh: 'r1' };
+  const reply = (status, body) => ({ ok: status < 300, status, json: async () => structuredClone(body) });
+  const fetch = async (url, { method = 'GET', headers, body } = {}) => {
+    if (db.down) throw new TypeError('offline');
+    const u = new URL(url), b = body && JSON.parse(body); assert.equal(headers.apikey, 'pub');
+    if (u.pathname === '/auth/v1/token') {
+      const ok = u.searchParams.get('grant_type') === 'password' ? b.password === 'right' : b.refresh_token === db.refresh;
+      return ok ? reply(200, { access_token: db.access, refresh_token: db.refresh, expires_in: 3600, user: { id: 'me', email: 'e@x.y' } }) : reply(400, {});
+    }
+    if (headers.authorization !== 'Bearer ' + db.access) return reply(401, {});
+    if (method === 'GET') return reply(200, db.row ? [db.row] : []);
+    if (method === 'POST') { if (db.row) return reply(409, {}); db.row = b; return reply(201, [b]); }
+    if (u.searchParams.get('rev') !== 'eq.' + db.row.rev) return reply(200, []);
+    db.row = b; return reply(200, [b]);
+  };
+  const device = data => {
+    const kv = new Map(), d = { data }, storage = { getItem: k => kv.get(k) ?? null, setItem: (k, v) => kv.set(k, v), removeItem: k => kv.delete(k) };
+    d.acc = new Account({ url: 'https://x.test', key: 'pub' }, { storage, fetch, local: { get: () => d.data, put: v => { d.data = v; } } });
+    d.edit = v => { Object.assign(d.data, v); d.acc.changed(); clearTimeout(d.acc.timer); };
+    return d;
+  };
+  const quiet = console.error; console.error = () => {};
+  const pc = device({ done: ['rook'], start: 5, hist: { 5: { l: 1 } } }), phone = device({});
+  await assert.rejects(pc.acc.signIn('e@x.y', 'wrong'), { refused: true }); assert.equal(pc.acc.session, null);
+  assert.equal(await pc.acc.signIn('e@x.y', 'right'), false); assert.deepEqual(db.row.data.done, ['rook']); assert.equal(pc.acc.status, 'saved'); // existing progress goes up
+  assert.equal(await phone.acc.signIn('e@x.y', 'right'), true); assert.deepEqual(phone.data.done, ['rook']);                                    // and comes down
+  phone.edit({ done: ['rook', 'pawn'] }); await phone.acc.sync();
+  pc.edit({ done: ['rook', 'king'] });                                                                                                        // both changed: keep both
+  assert.equal(await pc.acc.sync(), true); assert.equal(await pc.acc.sync(), false); assert.deepEqual(new Set(db.row.data.done), new Set(['rook', 'pawn', 'king']));
+  assert.equal(await phone.acc.sync(), true); assert.equal(phone.data.done.length, 3);
+  db.down = true; phone.edit({ start: 4 }); await phone.acc.sync(); assert.equal(phone.acc.status, 'offline'); assert(phone.acc.mark.dirty);
+  db.down = false; await phone.acc.sync(); assert.equal(db.row.data.start, 4); assert.equal(phone.acc.status, 'saved');
+  db.access = 'a2'; phone.edit({ start: 3 }); await phone.acc.sync(); assert.equal(db.row.data.start, 3);                                       // access token renewed
+  db.access = 'a3'; db.refresh = 'r3'; phone.edit({ start: 2 }); await phone.acc.sync(); assert.equal(phone.acc.status, 'expired'); assert.equal(phone.data.start, 2);
+  await phone.acc.signIn('e@x.y', 'right'); assert.equal(db.row.data.start, 2);                                                                // nothing lost
+  console.error = quiet;
+  const m = P.merge({ rating: { play: 300, puzzles: 1, games: 1 }, deck: [{ id: 'a', due: 3 }], hist: { 1: { p: 5, pr: 420, all: true } } }, { rating: { play: 280, puzzles: 5, games: 2 }, deck: [{ id: 'a', due: 9 }, { id: 'b', due: 1 }], hist: { 1: { p: 3, pr: 390 }, 2: { l: 1 } }, game: { moves: [1] } });
+  assert.deepEqual(m, { rating: { play: 280, puzzles: 5, games: 2 }, hist: { 1: { p: 5, pr: 390, all: true }, 2: { l: 1 } }, deck: [{ id: 'a', due: 9 }, { id: 'b', due: 1 }], game: { moves: [1] } });
 }
 // Puzzles: every move legal, "checkmate in N" really ends in mate, and Stockfish agrees with a random sample.
 {
